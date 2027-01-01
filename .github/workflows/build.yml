@@ -1,0 +1,46 @@
+# Qusin X — Based on Cryogenic Launcher by RussoViller (GPL-3.0),
+# an unofficial modified version of Zalith Launcher 2
+name: Build Qusin X Full
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: SDK, NDK, cargo-ndk
+        run: |
+          curl -sL https://github.com/bbqsrc/cargo-ndk/releases/download/v4.1.2/cargo-ndk-x86_64-unknown-linux-gnu-v4.1.2.tgz | tar xz -C "$HOME/.cargo/bin" --strip-components=1
+          SM="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SM" --licenses > /dev/null || true
+          "$SM" --install "ndk;25.2.9519653" "platforms;android-37.2" "build-tools;37.0.0" > /dev/null
+          echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/25.2.9519653" >> "$GITHUB_ENV"
+          mkdir -p "$HOME/.android"
+          cp .github/ci/debug.keystore "$HOME/.android/debug.keystore"
+
+      - name: Build APK
+        env:
+          OAUTH_CLIENT_ID: ${{ secrets.OAUTH_CLIENT_ID }}
+        run: |
+          chmod +x gradlew
+          ./gradlew :CryogenicLauncher:assembleDebug -Darch=arm64 --stacktrace
+
+      - name: Dang APK len Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "qusinx-${{ github.run_number }}" --repo "${{ github.repository }}" \
+            --title "Qusin X ${{ github.run_number }}" --notes "Based on Cryogenic Launcher by RussoViller." \
+            CryogenicLauncher/build/outputs/apk/debug/*.apk --target "$GITHUB_SHA"

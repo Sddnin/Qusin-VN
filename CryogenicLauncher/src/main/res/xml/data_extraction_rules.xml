@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?><!--
+   Sample data extraction rules file; uncomment and customize as necessary.
+   See https://developer.android.com/about/versions/12/backup-restore#xml-changes
+   for details.
+-->
+<data-extraction-rules>
+    <!-- The multiplayer number belongs to one device: two phones with the same one cannot be in the same room -->
+    <cloud-backup>
+        <exclude domain="file" path="net.burningtnt.terracotta/" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="net.burningtnt.terracotta/" />
+    </device-transfer>
+</data-extraction-rules>
